@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>Fivetran Data Flow Challenge</title>
+<style>
+  :root{
+    --blue:#0073E6;
+    --deep:#082B4C;
+    --ink:#142536;
+    --sky:#EAF5FF;
+    --mint:#DDF8F0;
+    --yellow:#FFF3C4;
+    --white:#FFFFFF;
+    --gray:#627487;
+    --line:#CFE0EF;
+    --success:#13795B;
+    --danger:#B42318;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background:linear-gradient(145deg,#eff8ff 0%,#ffffff 52%,#e8f7ff 100%);
+    color:var(--ink);
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  button,input{font:inherit}
+  .app{max-width:1180px;margin:auto;padding:22px}
+  header{
+    display:flex;justify-content:space-between;align-items:center;gap:16px;
+    margin-bottom:18px;
+  }
+  .brand{display:flex;align-items:center;gap:12px}
+  .brandmark{
+    width:46px;height:46px;border-radius:13px;background:var(--blue);
+    display:grid;place-items:center;color:#fff;font-weight:900;font-size:24px;
+    box-shadow:0 10px 30px rgba(0,115,230,.25)
+  }
+  .brand strong{font-size:22px;color:var(--deep)}
+  .brand small{display:block;color:var(--gray);font-weight:650}
+  .hud{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+  .pill{
+    background:#fff;border:1px solid var(--line);border-radius:999px;
+    padding:10px 15px;font-weight:800;box-shadow:0 5px 16px rgba(24,68,105,.08)
+  }
+  .pill span{color:var(--blue)}
+  .panel{
+    background:rgba(255,255,255,.95);border:1px solid #dbeaf5;border-radius:24px;
+    box-shadow:0 22px 65px rgba(15,70,110,.12);overflow:hidden;
+  }
+  .hero{
+    padding:56px 34px;min-height:620px;display:grid;place-items:center;text-align:center;
+    position:relative;
+  }
+  .hero:before,.hero:after{
+    content:"";position:absolute;border-radius:50%;filter:blur(2px);opacity:.55
+  }
+  .hero:before{width:240px;height:240px;background:#cfeaff;left:-80px;top:-60px}
+  .hero:after{width:300px;height:300px;background:#dff9ef;right:-110px;bottom:-120px}
+  .hero-content{max-width:820px;position:relative;z-index:1}
+  .eyebrow{
+    display:inline-flex;padding:8px 13px;border-radius:999px;background:var(--sky);
+    color:var(--blue);font-weight:850;letter-spacing:.04em;text-transform:uppercase;font-size:13px
+  }
+  h1{font-size:clamp(40px,7vw,78px);line-height:.98;margin:20px 0 18px;color:var(--deep);letter-spacing:-.05em}
+  .hero p{font-size:20px;line-height:1.55;color:var(--gray);max-width:700px;margin:0 auto 28px}
+  .cta{
+    border:0;border-radius:14px;background:var(--blue);color:#fff;padding:17px 28px;
+    font-weight:900;font-size:18px;cursor:pointer;box-shadow:0 12px 26px rgba(0,115,230,.28);
+    transition:.18s transform,.18s box-shadow
+  }
+  .cta:hover{transform:translateY(-2px);box-shadow:0 15px 34px rgba(0,115,230,.34)}
+  .cta.secondary{background:#fff;color:var(--deep);border:1px solid var(--line);box-shadow:none}
+  .mini-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:34px}
+  .mini{padding:16px;border-radius:16px;background:#fff;border:1px solid var(--line);font-weight:750}
+  .game{display:none}
+  .stage-head{
+    padding:24px 28px 17px;border-bottom:1px solid #e5eef5;
+    display:flex;align-items:end;justify-content:space-between;gap:18px
+  }
+  .stage-head h2{margin:0;color:var(--deep);font-size:29px}
+  .stage-head p{margin:6px 0 0;color:var(--gray)}
+  .progress{height:9px;background:#eaf1f7}
+  .progress > div{height:100%;background:linear-gradient(90deg,var(--blue),#36a3ff);width:0%;transition:.4s}
+  .game-body{padding:28px;min-height:530px}
+  .round-label{font-size:13px;color:var(--blue);font-weight:900;text-transform:uppercase;letter-spacing:.08em}
+  .prompt{font-size:clamp(25px,4vw,42px);line-height:1.12;color:var(--deep);margin:9px 0 22px;max-width:850px}
+  .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+  .card{
+    border:2px solid #dceaf4;background:#fff;border-radius:18px;padding:21px;cursor:pointer;
+    min-height:135px;text-align:left;transition:.17s;position:relative
+  }
+  .card:hover{border-color:#85c4ff;transform:translateY(-2px);box-shadow:0 12px 25px rgba(32,89,128,.1)}
+  .card.selected{border-color:var(--blue);background:var(--sky)}
+  .card.correct{border-color:#38a581;background:#ecfbf5}
+  .card.wrong{border-color:#e07167;background:#fff2f0}
+  .card .icon{font-size:28px}
+  .card h3{margin:10px 0 6px;font-size:20px;color:var(--deep)}
+  .card p{margin:0;color:var(--gray);line-height:1.42}
+  .feedback{
+    display:none;margin-top:20px;border-radius:16px;padding:18px 20px;font-weight:750;line-height:1.5
+  }
+  .feedback.good{display:block;background:#e9fbf4;color:#116149;border:1px solid #bcebd9}
+  .feedback.bad{display:block;background:#fff1ef;color:#8c2c22;border:1px solid #f1c3bd}
+  .actions{display:flex;justify-content:flex-end;gap:12px;margin-top:22px}
+  .results{display:none;padding:46px 28px;text-align:center;min-height:620px}
+  .score-ring{
+    width:180px;height:180px;border-radius:50%;margin:22px auto;display:grid;place-items:center;
+    background:conic-gradient(var(--blue) 0deg,#dceaf5 0deg);
+    position:relative
+  }
+  .score-ring:after{content:"";position:absolute;inset:16px;background:#fff;border-radius:50%}
+  .score-ring div{z-index:1}
+  .score-ring strong{display:block;font-size:52px;color:var(--deep)}
+  .score-ring span{color:var(--gray);font-weight:800}
+  .result-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;max-width:780px;margin:25px auto}
+  .result-box{background:#f8fbfe;border:1px solid var(--line);padding:18px;border-radius:16px}
+  .result-box strong{display:block;font-size:24px;color:var(--deep)}
+  .lead{
+    max-width:680px;margin:28px auto 0;background:var(--deep);color:#fff;border-radius:20px;padding:24px;text-align:left
+  }
+  .lead h3{margin:0 0 8px;font-size:24px}.lead p{margin:0 0 16px;color:#cfe0ef}
+  .lead-row{display:grid;grid-template-columns:1fr 1fr auto;gap:10px}
+  .lead input{border:0;border-radius:10px;padding:13px;min-width:0}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);
+    background:var(--deep);color:#fff;padding:13px 18px;border-radius:999px;font-weight:800;transition:.25s;z-index:10}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  .footer-note{text-align:center;color:#75879a;font-size:12px;margin-top:14px}
+
+  .dashboard{
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;
+    padding:16px 28px;background:#f7fbff;border-bottom:1px solid #e5eef5
+  }
+  .dash-card{
+    background:#fff;border:1px solid var(--line);border-radius:16px;padding:15px;
+    box-shadow:0 5px 16px rgba(24,68,105,.06)
+  }
+  .dash-card small{
+    display:block;color:var(--gray);font-weight:800;text-transform:uppercase;
+    letter-spacing:.06em;font-size:11px;margin-bottom:7px
+  }
+  .dash-card strong{font-size:25px;color:var(--deep)}
+  .dash-card .bar{height:7px;border-radius:999px;background:#e8f0f6;margin-top:10px;overflow:hidden}
+  .dash-card .bar div{height:100%;background:var(--blue);width:0%;transition:.3s}
+  .insight-panel{
+    max-width:900px;margin:24px auto 0;text-align:left;background:#f8fbfe;
+    border:1px solid var(--line);border-radius:18px;padding:20px
+  }
+  .insight-panel h3{margin:0 0 14px;color:var(--deep)}
+  .insight-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .insight-item{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px}
+  .insight-item strong{display:block;color:var(--deep);margin-bottom:5px}
+
+
+  .admin-toggle{
+    border:1px solid var(--line);background:#fff;color:var(--deep);border-radius:999px;
+    padding:10px 15px;font-weight:850;cursor:pointer;box-shadow:0 5px 16px rgba(24,68,105,.08)
+  }
+  .leadership{display:none;padding:30px;min-height:620px}
+  .leadership-head{
+    display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:20px
+  }
+  .leadership-head h2{margin:0;color:var(--deep);font-size:32px}
+  .leadership-head p{margin:6px 0 0;color:var(--gray)}
+  .leadership-actions{display:flex;gap:10px;flex-wrap:wrap}
+  .metrics-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:20px 0}
+  .metric-card{background:#f8fbfe;border:1px solid var(--line);border-radius:17px;padding:18px}
+  .metric-card small{display:block;color:var(--gray);font-weight:850;text-transform:uppercase;letter-spacing:.06em;font-size:11px}
+  .metric-card strong{display:block;color:var(--deep);font-size:30px;margin-top:8px}
+  .leader-table-wrap{overflow:auto;border:1px solid var(--line);border-radius:18px;background:#fff}
+  .leader-table{width:100%;border-collapse:collapse;min-width:760px}
+  .leader-table th,.leader-table td{padding:15px 16px;border-bottom:1px solid #e7eef4;text-align:left}
+  .leader-table th{background:#f5faff;color:var(--deep);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+  .leader-table tr:last-child td{border-bottom:0}
+  .rank-badge{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--sky);color:var(--blue);font-weight:900}
+  .top-rank{background:var(--yellow);color:#7a5a00}
+  .empty-state{text-align:center;padding:55px 20px;color:var(--gray)}
+  .admin-note{font-size:12px;color:var(--gray);margin-top:13px}
+
+
+  .registration{
+    display:none;padding:44px 28px;min-height:620px;place-items:center
+  }
+  .registration-card{
+    width:min(760px,100%);background:#fff;border:1px solid var(--line);
+    border-radius:22px;padding:28px;box-shadow:0 18px 50px rgba(15,70,110,.12)
+  }
+  .registration-card h2{margin:10px 0 8px;color:var(--deep);font-size:34px}
+  .registration-card p{margin:0 0 22px;color:var(--gray);line-height:1.5}
+  .registration-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .field{display:flex;flex-direction:column;gap:7px}
+  .field.full{grid-column:1/-1}
+  .field label{font-weight:850;color:var(--deep);font-size:13px}
+  .field input{
+    width:100%;border:1px solid var(--line);border-radius:12px;padding:14px;
+    background:#fbfdff;color:var(--ink);outline:none
+  }
+  .field input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,115,230,.12)}
+  .form-error{
+    display:none;margin-top:14px;padding:12px 14px;border-radius:12px;
+    background:#fff1ef;color:#8c2c22;border:1px solid #f1c3bd;font-weight:750
+  }
+
+  @media(max-width:720px){
+    .app{padding:10px}.brand small{display:none}.hud{gap:5px}.pill{padding:8px 10px;font-size:13px}
+    .hero{padding:38px 18px;min-height:650px}.mini-grid{grid-template-columns:1fr}
+    .cards{grid-template-columns:1fr}.game-body{padding:20px}.stage-head{padding:20px;align-items:start;flex-direction:column}
+    .result-grid{grid-template-columns:1fr}.dashboard{grid-template-columns:repeat(2,1fr);padding:14px}.insight-grid{grid-template-columns:1fr}.metrics-grid{grid-template-columns:repeat(2,1fr)}.registration-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.registration{padding:20px}.leadership{padding:20px}.leadership-head{flex-direction:column}.lead-row{grid-template-columns:1fr}.actions{justify-content:stretch}.actions button{flex:1}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="brandmark">F</div>
+      <div><strong>Fivetran</strong><small>Data Flow Challenge</small></div>
+    </div>
+    <div class="hud">
+      <div class="pill">Score <span id="score">0</span></div>
+      <div class="pill">Streak <span id="streak">0</span>🔥</div>
+      <div class="pill">Time <span id="timer">60</span>s</div>
+      <button class="admin-toggle" onclick="showLeadership()">Leadership dashboard</button>
+    </div>
+  </header>
+
+  <main class="panel">
+    <section class="hero" id="hero">
+      <div class="hero-content">
+        <div class="eyebrow">Trade-show interactive</div>
+        <h1>Can you keep the data moving?</h1>
+        <p>Build reliable data flows, respond to real-world pipeline challenges, and discover how Fivetran helps teams move data automatically, reliably and securely.</p>
+        <button class="cta" onclick="showRegistration()">Start the 60-second challenge</button>
+        <div class="mini-grid">
+          <div class="mini">🔌 Connect sources</div>
+          <div class="mini">⚡ Solve pipeline scenarios</div>
+          <div class="mini">🏆 Earn a data-mover score</div>
+        </div>
+      </div>
+    </section>
+
+
+    <section class="registration" id="registration">
+      <div class="registration-card">
+        <div class="eyebrow">Attendee registration</div>
+        <h2>Enter your details to begin</h2>
+        <p>Your information will be linked to your quiz result and included in the leadership dashboard for event follow-up.</p>
+        <div class="registration-grid">
+          <div class="field">
+            <label for="regName">Full name</label>
+            <input id="regName" autocomplete="name" placeholder="Your full name" />
+          </div>
+          <div class="field">
+            <label for="regCompany">Company name</label>
+            <input id="regCompany" autocomplete="organization" placeholder="Company name" />
+          </div>
+          <div class="field">
+            <label for="regEmail">Email address</label>
+            <input id="regEmail" type="email" autocomplete="email" placeholder="name@company.com" />
+          </div>
+          <div class="field">
+            <label for="regPhone">Contact number</label>
+            <input id="regPhone" type="tel" autocomplete="tel" placeholder="+65 9123 4567" />
+          </div>
+        </div>
+        <div class="form-error" id="registrationError">Please complete all fields with a valid email address.</div>
+        <div class="admin-note">Duplicate email addresses are blocked on this device.</div>
+        <div class="actions">
+          <button class="cta secondary" onclick="cancelRegistration()">Back</button>
+          <button class="cta" onclick="validateAndStart()">Begin challenge</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="game" id="game">
+      <div class="stage-head">
+        <div><h2 id="stageTitle">Build the flow</h2><p id="stageSub">Choose the best answer before time runs out.</p></div>
+        <button class="cta secondary" onclick="restartGame()">Restart</button>
+      </div>
+      <div class="progress"><div id="progress"></div></div>
+
+      <div class="dashboard">
+        <div class="dash-card">
+          <small>Progress</small>
+          <strong id="dashProgress">0%</strong>
+          <div class="bar"><div id="dashProgressBar"></div></div>
+        </div>
+        <div class="dash-card">
+          <small>Accuracy</small>
+          <strong id="dashAccuracy">0%</strong>
+          <div class="bar"><div id="dashAccuracyBar"></div></div>
+        </div>
+        <div class="dash-card">
+          <small>Current streak</small>
+          <strong id="dashStreak">0</strong>
+        </div>
+        <div class="dash-card">
+          <small>Time remaining</small>
+          <strong><span id="dashTime">60</span>s</strong>
+        </div>
+      </div>
+      <div class="game-body">
+        <div class="round-label" id="roundLabel">Round 1 of 8</div>
+        <h2 class="prompt" id="prompt"></h2>
+        <div class="cards" id="cards"></div>
+        <div class="feedback" id="feedback"></div>
+        <div class="actions"><button class="cta" id="nextBtn" onclick="nextRound()" style="display:none">Next challenge</button></div>
+      </div>
+    </section>
+
+    <section class="results" id="results">
+      <div class="eyebrow">Challenge complete</div>
+      <h2 class="prompt" style="margin-left:auto;margin-right:auto">You’re a certified data mover.</h2>
+      <div class="score-ring" id="scoreRing"><div><strong id="finalScore">0</strong><span>points</span></div></div>
+      <div class="result-grid">
+        <div class="result-box"><strong id="correctStat">0/8</strong>Correct answers</div>
+        <div class="result-box"><strong id="bestStreak">0</strong>Best streak</div>
+        <div class="result-box"><strong id="rank">Explorer</strong>Data mover rank</div>
+      </div>
+      <p id="resultMessage" style="color:var(--gray);font-size:18px"></p>
+
+      <div class="insight-panel">
+        <h3>Performance dashboard</h3>
+        <div class="insight-grid">
+          <div class="insight-item"><strong>Completion rate</strong><span id="completionInsight">100%</span> of challenges completed.</div>
+          <div class="insight-item"><strong>Average response pace</strong><span id="paceInsight">0</span> seconds used per answered challenge.</div>
+          <div class="insight-item"><strong>Product knowledge</strong><span id="knowledgeInsight">Developing</span></div>
+          <div class="insight-item"><strong>Recommended next step</strong><span id="nextStepInsight">Explore the connector ecosystem.</span></div>
+        </div>
+      </div>
+
+      <div class="lead">
+        <h3>Result captured</h3>
+        <p>Your registration details and quiz performance have been added to the leadership dashboard.</p>
+      </div>
+      <div style="margin-top:20px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+        <button class="cta" onclick="showLeadership()">View leadership dashboard</button>
+        <button class="cta secondary" onclick="restartGame()">Play again</button>
+      </div>
+    </section>
+
+    <section class="leadership" id="leadership">
+      <div class="leadership-head">
+        <div>
+          <div class="eyebrow">Event analytics</div>
+          <h2>Leadership dashboard</h2>
+          <p>Participation and performance for everyone who completed the quiz on this event device.</p>
+        </div>
+        <div class="leadership-actions">
+          <button class="cta secondary" onclick="exportPlayers()">Admin export CSV</button>
+          <button class="cta secondary" onclick="clearPlayers()">Clear data</button>
+          <button class="cta" onclick="closeLeadership()">Back to game</button>
+        </div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-card"><small>Total players</small><strong id="metricPlayers">0</strong></div>
+        <div class="metric-card"><small>Average score</small><strong id="metricAvgScore">0</strong></div>
+        <div class="metric-card"><small>Average accuracy</small><strong id="metricAvgAccuracy">0%</strong></div>
+        <div class="metric-card"><small>Top score</small><strong id="metricTopScore">0</strong></div>
+      </div>
+
+      <div class="leader-table-wrap">
+        <table class="leader-table">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Player</th>
+              <th>Company</th>
+              <th>Score</th>
+              <th>Accuracy</th>
+              <th>Best streak</th>
+              <th>Completed</th>
+            </tr>
+          </thead>
+          <tbody id="leaderRows"></tbody>
+        </table>
+        <div class="empty-state" id="leaderEmpty">No completed players yet.</div>
+      </div>
+      <div class="admin-note">Email addresses and contact numbers are hidden from the visible dashboard and are included only in the admin CSV export. This prototype stores results in this browser using local storage. A shared cross-device event leaderboard requires connection to a central database, CRM, or event platform.</div>
+    </section>
+
+  </main>
+  <div class="footer-note">Customizable event game prototype • Replace demo lead capture with your approved event workflow</div>
+</div>
+<div class="toast" id="toast">Result saved!</div>
+
+<script>
+const questions = [
+  {
+    type:"Move data back", title:"The sales team needs modeled warehouse data inside its CRM. Which Fivetran capability fits?",
+    options:[
+      ["↩️","Activations","Move warehouse or lake data back into business applications."],
+      ["🔌","Source connector only","Move data in the opposite direction."],
+      ["📊","Dashboard screenshot","Send static images to the sales team."],
+      ["🗃️","Cold storage","Archive the data without operational use."]
+    ], correct:0,
+    good:"Yes. Activations support reverse ETL-style movement from a warehouse, lake or database into business tools.",
+    bad:"Activations are designed to move centralized data back into tools such as CRMs and marketing platforms."
+  },
+  {
+    type:"Extend the platform", title:"Your team has a niche source that is not yet in the connector directory. What can you do?",
+    options:[
+      ["🧰","Use the Connector SDK","Build a custom Python-based connector for the source."],
+      ["🚫","Abandon the project","Unsupported sources can never be connected."],
+      ["✍️","Copy records by hand","Assign someone to retype the data."],
+      ["🖨️","Print and scan it","Turn the data into documents first."]
+    ], correct:0,
+    good:"Correct. The Connector SDK provides a path for custom source connectivity.",
+    bad:"The Connector SDK is the extensibility option for building a custom connector."
+  },
+  {
+    type:"Choose a destination", title:"Where can connector data be centralized?",
+    options:[
+      ["🏛️","A preferred warehouse, lake or database","Choose the destination that fits the data architecture."],
+      ["📨","Only an email inbox","All data must be delivered as attachments."],
+      ["🖥️","Only a local laptop","Cloud destinations are not supported."],
+      ["📝","Only a shared document","Structured destinations cannot be used."]
+    ], correct:0,
+    good:"Exactly. Fivetran supports centralizing data in the preferred warehouse, lake or database.",
+    bad:"Connector data can be centralized in the destination that best fits the organization’s architecture."
+  },
+  {
+    type:"Operate at scale", title:"A lean data team wants to spend less time maintaining pipelines. Which value matters most?",
+    options:[
+      ["⚙️","Fully managed, low-maintenance pipelines","Reduce repetitive operational work."],
+      ["🧑‍💻","More custom cron jobs","Increase the number of scripts the team owns."],
+      ["📋","Daily manual checklists","Review every row by hand."],
+      ["🧯","Reactive firefighting","Wait for users to report broken data."]
+    ], correct:0,
+    good:"That’s the idea: automate repetitive movement and maintenance so teams can focus on higher-value work.",
+    bad:"Fully managed pipelines are the best fit for reducing repetitive operational maintenance."
+  },
+  {
+    type:"Design the flow", title:"Which end-to-end pattern best represents the broader Fivetran platform?",
+    options:[
+      ["🌐","Sources → centralized data → business applications","Connect, transform and activate governed data across the stack."],
+      ["📄","Apps → spreadsheets → inboxes","Rely on manual file exchange."],
+      ["🔒","Sources stay permanently siloed","Avoid centralized analysis and activation."],
+      ["🧩","One custom script per table","Maximize bespoke maintenance."]
+    ], correct:0,
+    good:"Perfect. The platform supports moving data into centralized destinations and activating it back into business tools.",
+    bad:"The end-to-end story is sources into centralized data platforms, then activation into business applications."
+  },
+  {"type":"Data & AI challenge","title":"AI hallucination is a real thing. What can organisations do to help solve the problem?","options":[["🧠","Select the correct AI model","Choose the best answer."],["⚙️","Model, test and document data well prior to Production","Choose the best answer."],["📊","Increase budget for AI initiatives","Choose the best answer."],["🚀","Use multiple AI models","Choose the best answer."]],"correct":1,"good":"Correct — that is the best answer.","bad":"The best answer is: Model, test and document data well prior to Production"},
+  {"type":"Data & AI challenge","title":"Data warehousing costs are raising, what can you do to reduce the cost?","options":[["🧠","Stop creating more data","Choose the best answer."],["⚙️","Refresh and process data only as needed.","Choose the best answer."],["📊","Ask for more budget","Choose the best answer."],["🚀","Change a different data warehouse","Choose the best answer."]],"correct":1,"good":"Correct — that is the best answer.","bad":"The best answer is: Refresh and process data only as needed."},
+  {"type":"Data & AI challenge","title":"How can data teams move more quickly while maintaining trust? Select the best answer:","options":[["🧠","Code faster","Choose the best answer."],["⚙️","Hire more people","Choose the best answer."],["📊","Standardize and automate repeatable data workflows","Choose the best answer."],["🚀","Work longer hours","Choose the best answer."]],"correct":2,"good":"Correct — that is the best answer.","bad":"The best answer is: Standardize and automate repeatable data workflows"}
+];
+
+let index=0, score=0, streak=0, best=0, correct=0, time=60, timerId=null, answered=false;
+let currentPlayer=null;
+let activeQuestion=null;
+let questionOrder=[];
+let completionSaved=false;
+
+
+function showRegistration(){
+  document.getElementById("hero").style.display="none";
+  document.getElementById("registration").style.display="grid";
+  document.getElementById("registrationError").style.display="none";
+}
+function cancelRegistration(){
+  document.getElementById("registration").style.display="none";
+  document.getElementById("hero").style.display="grid";
+}
+function validateAndStart(){
+  const name=document.getElementById("regName").value.trim();
+  const company=document.getElementById("regCompany").value.trim();
+  const email=document.getElementById("regEmail").value.trim();
+  const normalizedEmail=email.toLowerCase();
+  const phone=document.getElementById("regPhone").value.trim();
+  const validEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const error=document.getElementById("registrationError");
+
+  if(!name || !company || !email || !phone || !validEmail){
+    error.textContent="Please complete all fields with a valid email address.";
+    error.style.display="block";
+    return;
+  }
+
+  const duplicate=getPlayers().some(player =>
+    String(player.email || "").trim().toLowerCase() === normalizedEmail
+  );
+  if(duplicate){
+    error.textContent="This email address has already completed the quiz. Please use a different email or speak to an organiser.";
+    error.style.display="block";
+    document.getElementById("regEmail").focus();
+    return;
+  }
+
+  error.style.display="none";
+  currentPlayer={name,company,email:normalizedEmail,phone};
+  document.getElementById("registration").style.display="none";
+  startGame();
+}
+function shuffleQuestion(question){
+  const indexed=question.options.map((option,originalIndex)=>({option,originalIndex}));
+  for(let i=indexed.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [indexed[i],indexed[j]]=[indexed[j],indexed[i]];
+  }
+  return {
+    ...question,
+    options:indexed.map(item=>item.option),
+    correct:indexed.findIndex(item=>item.originalIndex===question.correct)
+  };
+}
+
+function startGame(){
+  document.getElementById("hero").style.display="none";
+  document.getElementById("results").style.display="none";
+  document.getElementById("game").style.display="block";
+  index=0;score=0;streak=0;best=0;correct=0;time=60;answered=false;completionSaved=false;
+  questionOrder=questions.map((_,i)=>i);
+  for(let i=questionOrder.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [questionOrder[i],questionOrder[j]]=[questionOrder[j],questionOrder[i]];
+  }
+  updateHud(); renderRound();
+  clearInterval(timerId);
+  timerId=setInterval(()=>{
+    time--; updateHud();
+    if(time<=0){ clearInterval(timerId); finishGame(); }
+  },1000);
+}
+function restartGame(){
+  currentPlayer=null;
+  document.getElementById("game").style.display="none";
+  document.getElementById("results").style.display="none";
+  document.getElementById("leadership").style.display="none";
+  document.getElementById("hero").style.display="grid";
+  document.getElementById("regName").value="";
+  document.getElementById("regCompany").value="";
+  document.getElementById("regEmail").value="";
+  document.getElementById("regPhone").value="";
+}
+function updateHud(){
+  document.getElementById("score").textContent=score;
+  document.getElementById("streak").textContent=streak;
+  document.getElementById("timer").textContent=time;
+
+  const answeredCount=index+(answered?1:0);
+  const progressPct=Math.round((answeredCount/questions.length)*100);
+  const accuracyPct=answeredCount ? Math.round((correct/answeredCount)*100) : 0;
+
+  document.getElementById("dashProgress").textContent=progressPct+"%";
+  document.getElementById("dashProgressBar").style.width=progressPct+"%";
+  document.getElementById("dashAccuracy").textContent=accuracyPct+"%";
+  document.getElementById("dashAccuracyBar").style.width=accuracyPct+"%";
+  document.getElementById("dashStreak").textContent=streak;
+  document.getElementById("dashTime").textContent=time;
+}
+function renderRound(){
+  answered=false;
+  activeQuestion=shuffleQuestion(questions[questionOrder[index]]);
+  const q=activeQuestion;
+  document.getElementById("roundLabel").textContent=`Round ${index+1} of ${questions.length} • ${q.type}`;
+  document.getElementById("prompt").textContent=q.title;
+  document.getElementById("progress").style.width=`${(index/questions.length)*100}%`;
+  document.getElementById("feedback").className="feedback";
+  document.getElementById("feedback").textContent="";
+  document.getElementById("nextBtn").style.display="none";
+  updateHud();
+  const cards=document.getElementById("cards"); cards.innerHTML="";
+  q.options.forEach((o,i)=>{
+    const b=document.createElement("button");
+    b.className="card";
+    b.innerHTML=`<div class="icon">${o[0]}</div><h3>${o[1]}</h3><p>${o[2]}</p>`;
+    b.onclick=()=>choose(i,b);
+    cards.appendChild(b);
+  });
+}
+function choose(choice, el){
+  if(answered) return; answered=true;
+  const q=activeQuestion, all=[...document.querySelectorAll(".card")];
+  all[q.correct].classList.add("correct");
+  const fb=document.getElementById("feedback");
+  if(choice===q.correct){
+    correct++; streak++; best=Math.max(best,streak);
+    const bonus=Math.min(streak*25,100);
+    score+=100+bonus+Math.max(time,0);
+    fb.className="feedback good"; fb.textContent=`+${100+bonus+Math.max(time,0)} points — ${q.good}`;
+  } else {
+    streak=0; el.classList.add("wrong");
+    fb.className="feedback bad"; fb.textContent=q.bad;
+  }
+  updateHud();
+  document.getElementById("nextBtn").style.display="inline-block";
+  document.getElementById("nextBtn").textContent=index===questions.length-1?"See my result":"Next challenge";
+}
+function nextRound(){
+  index++;
+  if(index>=questions.length){finishGame()} else renderRound();
+}
+
+function saveCompletedPlayer(){
+  if(!currentPlayer || completionSaved) return false;
+  const players=getPlayers();
+  const player={
+    name:currentPlayer.name,
+    company:currentPlayer.company,
+    email:currentPlayer.email,
+    phone:currentPlayer.phone,
+    score,
+    correct,
+    total:questions.length,
+    accuracy:Math.round((correct/questions.length)*100),
+    bestStreak:best,
+    completedAt:new Date().toISOString()
+  };
+  players.push(player);
+  try{
+    localStorage.setItem("fivetranQuizPlayers",JSON.stringify(players));
+    completionSaved=true;
+    return true;
+  }catch(e){
+    showToast("Unable to save locally. Check Chrome storage permissions.");
+    return false;
+  }
+}
+
+function finishGame(){
+  clearInterval(timerId);
+  saveCompletedPlayer();
+  document.getElementById("game").style.display="none";
+  document.getElementById("results").style.display="block";
+  document.getElementById("progress").style.width="100%";
+  document.getElementById("finalScore").textContent=score;
+  document.getElementById("correctStat").textContent=`${correct}/${questions.length}`;
+  document.getElementById("bestStreak").textContent=best;
+  let rank="Data Explorer", msg="You’ve started mapping the modern data journey.";
+  if(correct>=7){rank="Pipeline Pro";msg="You know how to keep data moving reliably across the modern stack."}
+  else if(correct>=5){rank="Flow Builder";msg="Strong result — you understand the building blocks of automated data movement."}
+  document.getElementById("rank").textContent=rank;
+  document.getElementById("resultMessage").textContent=msg;
+
+  const answeredCount=Math.min(index+(answered?1:0),questions.length);
+  const completionPct=Math.round((answeredCount/questions.length)*100);
+  const elapsed=Math.max(0,60-time);
+  const pace=answeredCount ? (elapsed/answeredCount).toFixed(1) : "0";
+  let knowledge="Developing";
+  let nextStep="Explore the connector ecosystem.";
+  if(correct>=7){knowledge="Advanced";nextStep="Discuss an end-to-end architecture or live demo."}
+  else if(correct>=5){knowledge="Strong";nextStep="Explore Activations, automation and governance use cases."}
+  else if(correct>=3){knowledge="Foundational";nextStep="Review managed connectors and destination options."}
+
+  document.getElementById("completionInsight").textContent=completionPct+"%";
+  document.getElementById("paceInsight").textContent=pace;
+  document.getElementById("knowledgeInsight").textContent=knowledge;
+  document.getElementById("nextStepInsight").textContent=nextStep;
+
+  const pct=Math.round(correct/questions.length*100);
+  document.getElementById("scoreRing").style.background=`conic-gradient(var(--blue) ${pct*3.6}deg,#dceaf5 0deg)`;
+}
+function getPlayers(){
+  try{
+    return JSON.parse(localStorage.getItem("fivetranQuizPlayers") || "[]");
+  }catch(e){
+    return [];
+  }
+}
+function showLeadership(){
+  document.getElementById("hero").style.display="none";
+  document.getElementById("game").style.display="none";
+  document.getElementById("results").style.display="none";
+  document.getElementById("leadership").style.display="block";
+  renderLeadership();
+}
+function closeLeadership(){
+  document.getElementById("leadership").style.display="none";
+  document.getElementById("hero").style.display="grid";
+}
+function renderLeadership(){
+  const players=getPlayers().sort((a,b)=>b.score-a.score || b.accuracy-a.accuracy);
+  const rows=document.getElementById("leaderRows");
+  rows.innerHTML="";
+
+  const total=players.length;
+  const avgScore=total ? Math.round(players.reduce((s,p)=>s+p.score,0)/total) : 0;
+  const avgAccuracy=total ? Math.round(players.reduce((s,p)=>s+p.accuracy,0)/total) : 0;
+  const topScore=total ? players[0].score : 0;
+
+  document.getElementById("metricPlayers").textContent=total;
+  document.getElementById("metricAvgScore").textContent=avgScore;
+  document.getElementById("metricAvgAccuracy").textContent=avgAccuracy+"%";
+  document.getElementById("metricTopScore").textContent=topScore;
+  document.getElementById("leaderEmpty").style.display=total ? "none" : "block";
+
+  players.forEach((p,i)=>{
+    const tr=document.createElement("tr");
+    const completed=new Date(p.completedAt).toLocaleString();
+    tr.innerHTML=`
+      <td><span class="rank-badge ${i<3?'top-rank':''}">${i+1}</span></td>
+      <td><strong>${escapeHtml(p.name)}</strong></td>
+      <td>${escapeHtml(p.company || "")}</td>
+      <td><strong>${p.score}</strong></td>
+      <td>${p.accuracy}%</td>
+      <td>${p.bestStreak}</td>
+      <td>${completed}</td>`;
+    rows.appendChild(tr);
+  });
+}
+function exportPlayers(){
+  const players=getPlayers().sort((a,b)=>b.score-a.score);
+  if(!players.length){showToast("No player data to export");return;}
+  const header=["Rank","Name","Company","Email","Contact Number","Score","Accuracy","Best Streak","Completed At"];
+  const data=players.map((p,i)=>[
+    i+1,p.name,p.company || "",p.email,p.phone || "",p.score,p.accuracy+"%",p.bestStreak,p.completedAt
+  ]);
+  const csv=[header,...data].map(row=>row.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const blob=new Blob([csv],{type:"text/csv"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;a.download="fivetran-quiz-leadership-dashboard.csv";a.click();
+  URL.revokeObjectURL(url);
+}
+function clearPlayers(){
+  if(confirm("Clear all saved quiz results from this browser?")){
+    localStorage.removeItem("fivetranQuizPlayers");
+    renderLeadership();
+    showToast("Leadership data cleared");
+  }
+}
+function escapeHtml(value){
+  return String(value).replace(/[&<>"']/g,ch=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+  }[ch]));
+}
+
+function showToast(text){
+  const t=document.getElementById("toast");t.textContent=text;t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),2400);
+}
+</script>
+</body>
+</html>
